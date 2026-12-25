@@ -1,0 +1,352 @@
+!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>CS2 3D Mobile + C4 + Defuse</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0e1116; color: #f3f5f8; font-family: system-ui, sans-serif; }
+  hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; } 
+  .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge { background: rgba(16,20,27,0.82); border: 1px solid rgba(255,255,255,0.16); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .bomb-badge { background: rgba(155,28,28,0.9); border-color: #fca5a5; font-weight: 700; display: none; }
+  row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { pointer-events: auto; background: rgba(28,34,45,0.9); color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 12px 14px; font-weight: 700; font-size: 13px; }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.4; }
+  #btnDefuse { background: rgba(29,78,216,0.92); border-color: #93c5fd; display: none; }
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid rgba(255,255,255,0.85); border-radius: 50%; pointer-events: none; }
+  .bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  #joy { width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); position: relative; pointer-events: auto; }
+  #knob { width: 52px; height: 52px; border-radius: 50%; background: rgba(245,180,66,0.75); position: absolute; left: 38px; top: 38px; }
+  #shop { display: none; pointer-events: auto; position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); background: rgba(15,19,26,0.96); border: 1px solid rgba(255,255,255,0.24); border-radius: 14px; padding: 16px; min-width: 260px; }
+  #shop.open { display: block; }
+   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="crosshair"></div>
+<div id="hud">
+  <div class="top">
+    <div class="badge" id="info">T · HP 100 · $16000 · AK-47</div>
+    <div class="badge bomb-badge" id="bombHud">C4: 40.0s</div>
+    <div class="row">
+      <button id="btnSide">СТОРОНА: T</button>
+      <button id="btnShop">ЗАКУП</button>
+      <button id="btnReset">РЕСПАУН</button>
+    </div>
+  </div>
+  <div class="bottom">
+    <div id="joy"><div id="knob"></div></div>
+    <div class="row">
+      <button id="btnC4">C4</button>
+      <button id="btnPlant">ПЛЕНТ</button>
+      <button id="btnDefuse">DEFUSE</button>
+      <button id="btnFire">ОГОНЬ</button>
+      </div>
+  </div>
+</div>
+<div id="shop">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong>Закуп</strong>
+    <button id="closeShop" style="padding:6px 10px;">✕</button>
+  </div>
+  <div class="grid">
+    <button data-w="AK-47" data-p="2700">AK-47</button>
+    <button data-w="M4A4" data-p="3100">M4A4</button>
+    <button data-w="AWP" data-p="4750">AWP</button>
+    <button data-w="DEAGLE" data-p="700">Deagle</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x161b22);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x161b22);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x334155, 1.1));
+const dir = new THREE.DirectionalLight(0xffffff, 1.1);
+dir.position.set(25, 45, 20);
+scene.add(dir);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: 0x4b5563 }));
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+const sites = [
+  { name: 'A', x: 24, z: -22 },
+  { name: 'B', x: -24, z: -22 }
+];
+const siteBorders = [];
+for (const s of sites) {
+  const zone = new THREE.Mesh(
+    new THREE.BoxGeometry(11, 0.16, 11),
+    new THREE.MeshStandardMaterial({ color: 0xea580c, transparent: true, opacity: 0.35 })
+  );
+  zone.position.set(s.x, 0.08, s.z);
+  scene.add(zone);
+  const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(11.1, 0.55, 11.1));
+  const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xfb923c }));
+  line.position.set(s.x, 0.28, s.z);
+  scene.add(line);
+  siteBorders.push(line);
+}
+
+const walls = [
+  [0, -45, 90, 2], [0, 45, 90, 2], [-45, 0, 2, 90], [45, 0, 2, 90],
+  [0, -14, 14, 8], [-16, 4, 10, 6], [18, 2, 10, 8]
+];
+const wallBoxes = [];
+for (const [x, z, w, d] of walls) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 6, d), new THREE.MeshStandardMaterial({ color: 0x1f2937 }));
+  m.position.set(x, 3, z);
+  scene.add(m);
+  wallBoxes.push(new THREE.Box3().setFromObject(m));
+}
+const c4Group = new THREE.Group();
+c4Group.visible = false;
+const c4Body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.35, 0.7), new THREE.MeshStandardMaterial({ color: 0x78716c }));
+const c4Led = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff2222 }));
+c4Led.position.set(0, 0.28, 0);
+c4Group.add(c4Body, c4Led);
+scene.add(c4Group);
+
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 1.05;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+function beep(freq = 1750, dur = 0.06, gainVal = 0.14) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  osc.type = 'square'; osc.frequency.value = freq;
+  g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+  }
+  function explodeSound() {
+  if (!audioCtx) return;
+  const len = audioCtx.sampleRate * 1.4;
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.45));
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 260;
+  const g = audioCtx.createGain(); g.gain.value = 0.65;
+  src.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+  src.start();
+}
+const state = {
+  side: 'T',
+  pos: new THREE.Vector3(0, 1.8, 28),
+  yaw: 0, pitch: 0,
+  money: 16000, weapon: 'AK-47', hasC4: true, selectedC4: false,
+  planting: false, plantProgress: 0,
+  defusing: false, defuseProgress: 0, defused: false,
+  planted: false, bombTimer: 40, nextBeep: 0, exploded: false, warned10: false,
+  firing: false, lastShot: 0,
+  move: { x: 0, y: 0 }
+};
+function syncCamera() {
+  camera.position.copy(state.pos);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = state.yaw;
+  camera.rotation.x = state.pitch;
+}
+syncCamera();
+const joy = document.getElementById('joy'), knob = document.getElementById('knob');
+let joyId = null;
+joy.addEventListener('pointerdown', e => { ensureAudio(); joyId = e.pointerId; joy.setPointerCapture(e.pointerId); });
+joy.addEventListener('pointermove', e => {
+  if (e.pointerId !== joyId) return;
+  const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = e.clientX - cx, dy = e.clientY - cy, max = r.width * 0.42;
+  const len = Math.hypot(dx, dy);
+  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+  knob.style.transform = translate(${dx}px,${dy}px);
+  state.move.x = dx / max; state.move.y = dy / max;
+});
+const resetJoy = e => { if (e.pointerId === joyId) { joyId = null; knob.style.transform = ''; state.move.x = 0; state.move.y = 0; } };
+joy.addEventListener('pointerup', resetJoy); joy.addEventListener('pointercancel', resetJoy);
+
+let lookId = null, lx = 0, ly = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  ensureAudio();
+  if (e.clientX < innerWidth * 0.35 && e.clientY > innerHeight * 0.55) return;
+  lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerId !== lookId) return;
+  state.yaw -= (e.clientX - lx) * 0.006;
+  state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch - (e.clientY - ly) * 0.006));
+  lx = e.clientX; ly = e.clientY;
+});
+const endLook = e => { if (e.pointerId === lookId) lookId = null; };
+renderer.domElement.addEventListener('pointerup', endLook); renderer.domElement.addEventListener('pointercancel', endLook);
+
+document.getElementById('btnSide').onclick = () => {
+  ensureAudio();
+  state.side = state.side === 'T' ? 'CT' : 'T';
+  state.selectedC4 = false;
+  state.planting = false;
+  state.plantProgress = 0;
+  document.getElementById('btnSide').textContent = СТОРОНА: ${state.side};
+};
+document.getElementById('btnC4').onclick = () => {
+  ensureAudio();
+  if (state.side === 'T' && state.hasC4 && !state.planted) state.selectedC4 = !state.selectedC4;
+};
+const btnPlant = document.getElementById('btnPlant');
+btnPlant.onpointerdown = () => { ensureAudio(); state.planting = true; };
+btnPlant.onpointerup = btnPlant.onpointercancel = () => { state.planting = false; state.plantProgress = 0; };
+
+const btnDefuse = document.getElementById('btnDefuse');
+btnDefuse.onpointerdown = () => { ensureAudio(); state.defusing = true; };
+btnDefuse.onpointerup = btnDefuse.onpointercancel = () => { state.defusing = false; state.defuseProgress = 0; };
+
+const btnFire = document.getElementById('btnFire');
+btnFire.onpointerdown = () => { ensureAudio(); state.firing = true; };
+btnFire.onpointerup = btnFire.onpointercancel = () => { state.firing = false; };
+
+document.getElementById('btnReset').onclick = () => {
+  state.pos.set(0, 1.8, 28);
+  state.planted = false; state.exploded = false; state.defused = false;
+  state.defusing = false; state.defuseProgress = 0;
+  state.bombTimer = 40; state.warned10 = false;
+  state.hasC4 = true; state.selectedC4 = false;
+  c4Group.visible = false;
+  document.getElementById('bombHud').style.display = 'none';
+  btnDefuse.style.display = 'none';
+};
+document.getElementById('btnShop').onclick = () => document.getElementById('shop').classList.toggle('open');
+document.getElementById('closeShop').onclick = () => document.getElementById('shop').classList.remove('open');
+document.querySelectorAll('#shop button[data-w]').forEach(b => {
+  b.onclick = () => {
+    const p = Number(b.dataset.p);
+    if (state.money < p) return;
+    state.money -= p; state.weapon = b.dataset.w; state.selectedC4 = false;
+    document.getElementById('shop').classList.remove('open');
+  };
+});
+
+function canMoveTo(x, z) {
+  const playerBox = new THREE.Box3(new THREE.Vector3(x - 0.8, 0, z - 0.8), new THREE.Vector3(x + 0.8, 3, z + 0.8));
+  return !wallBoxes.some(b => b.intersectsBox(playerBox));
+}
+
+function inSite() {
+  return sites.some(s => Math.abs(state.pos.x - s.x) < 6 && Math.abs(state.pos.z - s.z) < 6);
+}
+
+function nearBomb() {
+  if (!state.planted  state.exploded  state.defused) return false;
+  return Math.hypot(state.pos.x - c4Group.position.x, state.pos.z - c4Group.position.z) < 4.5;
+  }
+  let prev = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+
+  const fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+  const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+  const dx = (fwd.x * -state.move.y + right.x * state.move.x) * 11 * dt;
+  const dz = (fwd.z * -state.move.y + right.z * state.move.x) * 11 * dt;
+  if (canMoveTo(state.pos.x + dx, state.pos.z)) state.pos.x += dx;
+  if (canMoveTo(state.pos.x, state.pos.z + dz)) state.pos.z += dz;
+
+  const pulse = 0.65 + 0.35 * Math.sin(now * 0.005);
+  for (const line of siteBorders) line.material.color.setRGB(1.0, 0.35 + 0.25 * pulse, 0.12);
+
+  if (state.firing && !state.selectedC4 && now - state.lastShot > 140) {
+    state.lastShot = now;
+    beep(state.weapon === 'AWP' ? 280 : 520, 0.05, 0.08);
+  }
+
+  if (state.side === 'T' && state.planting && state.hasC4 && !state.planted && inSite()) {
+    state.plantProgress += dt;
+    if (state.plantProgress >= 2.2) {
+      state.planted = true; state.hasC4 = false; state.selectedC4 = false; state.planting = false;
+      state.bombTimer = 40; state.warned10 = false; state.exploded = false; state.defused = false;
+      c4Group.position.set(state.pos.x, 0.25, state.pos.z);
+      c4Group.visible = true;
+      document.getElementById('bombHud').style.display = 'block';
+      speak('Bomb has been planted');
+    }
+  }
+  const canDefuseNow = state.side === 'CT' && nearBomb();
+  btnDefuse.style.display = canDefuseNow ? 'inline-block' : 'none';
+  btnPlant.disabled = !(state.side === 'T' && state.hasC4 && !state.planted && inSite());
+
+  if (state.defusing && canDefuseNow) {
+    state.defuseProgress += dt;
+    if (state.defuseProgress >= 3.5) {
+      state.defused = true; state.defusing = false; state.planted = false;
+      c4Led.material.color.setHex(0x22c55e);
+      document.getElementById('bombHud').textContent = 'C4: ОБЕЗВРЕЖЕНА';
+      btnDefuse.style.display = 'none';
+      speak('Bomb has been defused');
+    }
+  } else {
+    state.defuseProgress = 0;
+  }
+  if (state.planted && !state.exploded && !state.defused) {
+    state.bombTimer = Math.max(0, state.bombTimer - dt);
+    const interval = state.bombTimer < 5 ? 0.14 : state.bombTimer < 12 ? 0.35 : 0.9;
+    if (now >= state.nextBeep) {
+      state.nextBeep = now + interval * 1000;
+      c4Led.material.color.setHex(0xff2222);
+      beep(state.bombTimer < 5 ? 2200 : 1750, 0.06, 0.16);
+      setTimeout(() => { if (state.planted && !state.defused) c4Led.material.color.setHex(0x450a0a); }, 80);
+    }
+    if (!state.warned10 && state.bombTimer <= 10) {
+      state.warned10 = true;
+      speak('They will not stop the bomb now');
+    }
+    if (state.bombTimer <= 0) {
+      state.exploded = true;
+      explodeSound();
+      speak('Terrorists win');
+    }
+    document.getElementById('bombHud').textContent = state.exploded ? 'C4: ВЗРЫВ' : C4: ${state.bombTimer.toFixed(1)}s;
+  }
+  syncCamera();
+  renderer.render(scene, camera);
+
+  const slot = state.selectedC4 ? 'C4' : state.weapon;
+  const actionTxt = state.planting
+    ?  · ПЛЕНТ ${Math.min(100, Math.round(state.plantProgress / 2.2 * 100))}%
+    : state.defusing
+      ?  · DEFUSE ${Math.min(100, Math.round(state.defuseProgress / 3.5 * 100))}%
+      : '';
+  document.getElementById('info').textContent = ${state.side} · HP 100 · $${state.money} · ${slot}${actionTxt
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
