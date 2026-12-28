@@ -8,49 +8,55 @@
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #1e2228; font-family: Arial, sans-serif; color: #fff; touch-action: none; }
   canvas { display: block; width: 100vw; height: 100vh; }
+
   #hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; font-size: 12px; }
   .hud-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
-  .badge { background: rgba(15, 20, 28, 0.88); border: 1px solid rgba(255,255,255,0.2); padding: 6px 10px; border-radius: 8px; }
-  .bomb { background: rgba(180, 30, 30, 0.92); display: none; font-weight: bold; }
+  .badge { background: rgba(15, 20, 28, 0.9); border: 1px solid rgba(255,255,255,0.22); padding: 6px 10px; border-radius: 8px; }
+  .bomb { background: rgba(180, 30, 30, 0.95); display: none; font-weight: bold; }
+
   #controls { position: fixed; bottom: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
-  #joyBase { width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.3); position: relative; pointer-events: auto; }
-  #joyKnob { width: 46px; height: 46px; border-radius: 50%; background: #e0a838; position: absolute; left: 30px; top: 30px; }
+  #joyBase { width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.32); position: relative; pointer-events: auto; }
+  #joyKnob { width: 46px; height: 46px; border-radius: 50%; background: #e0a838; position: absolute; left: 31px; top: 31px; }
+
   .btns { display: flex; gap: 8px; pointer-events: auto; }
-  button { background: rgba(25, 32, 42, 0.92); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 10px; padding: 12px 14px; font-size: 13px; font-weight: bold; }
+  button { background: rgba(25, 32, 42, 0.94); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 10px; padding: 12px 14px; font-size: 13px; font-weight: bold; cursor: pointer; }
   button:active { transform: scale(0.95); background: #3b4658; }
-  #btnFire { background: rgba(200, 60, 40, 0.94); }
-  #btnPlant { background: rgba(210, 140, 20, 0.94); }
-  #btnDefuse { background: rgba(35, 115, 210, 0.94); display: none; }
-  #shop { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.96); border: 2px solid #e0a838; border-radius: 12px; padding: 14px; width: min(340px, 92vw); display: none; z-index: 25; }
-  #shopGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  #msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.95); border: 2px solid #e0a838; padding: 16px 24px; border-radius: 12px; text-align: center; display: none; z-index: 20; }
+  #btnFire { background: rgba(200, 60, 40, 0.95); }
+  #btnPlant { background: rgba(210, 140, 20, 0.95); }
+  #btnDefuse { background: rgba(35, 115, 210, 0.95); display: none; }
+
+  #shop { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.97); border: 2px solid #e0a838; border-radius: 12px; padding: 16px; width: min(350px, 92vw); display: none; z-index: 30; }
+  #shopGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  #shopGrid button { padding: 12px 8px; text-align: center; }
+
+  #msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.95); border: 2px solid #e0a838; padding: 16px 24px; border-radius: 12px; text-align: center; display: none; z-index: 25; }
 </style>
 </head>
 <body>
 
 <div id="hud">
   <div class="hud-group">
-    <div class="badge" id="stats">T | HP: 100 | $1600 | AK-47 | 0:0</div>
-    <div class="badge bomb" id="bombHud">C4: 20.0s</div>
+    <div class="badge" id="stats">T | HP: 100 | $3000 | Desert Eagle | 0:0</div>
+    <div class="badge bomb" id="bombHud">C4: 40.0s</div>
   </div>
   <div class="hud-group">
     <button id="btnMap" style="padding:6px 10px; font-size:12px;">КАРТА: DUST2</button>
     <button id="btnSide" style="padding:6px 10px; font-size:12px;">СТОРОНА: T</button>
-    <button id="btnShop" style="padding:6px 10px; font-size:12px;">ЗАКУП</button>
+    <button id="btnShop" style="padding:6px 10px; font-size:12px; background:#b7791f;">ЗАКУП</button>
     <button id="btnRestart" style="padding:6px 10px; font-size:12px;">РЕСТАРТ</button>
   </div>
 </div>
 
 <div id="shop">
   <div style="display:flex; justify-content:space-between; align-items:center;">
-    <strong>Закуп оружия</strong>
+    <strong>Закуп оружия (<span id="shopMoney">$3000</span>)</strong>
     <button id="closeShop" style="padding:4px 10px; font-size:12px;">X</button>
   </div>
   <div id="shopGrid">
-    <button data-w="AK-47" data-p="2700">AK-47<br><small>$2700</small></button>
-    <button data-w="M4A4" data-p="3100">M4A4<br><small>$3100</small></button>
-    <button data-w="AWP" data-p="4750">AWP<br><small>$4750</small></button>
-    <button data-w="DEAGLE" data-p="700">Deagle<br><small>$700</small></button>
+    <button data-w="AK-47" data-p="2700">AK-47<br><small>$2700 | Урон 36</small></button>
+    <button data-w="M4A4" data-p="3100">M4A4<br><small>$3100 | Быстрый</small></button>
+    <button data-w="AWP" data-p="4750">AWP<br><small>$4750 | Ваншот</small></button>
+    <button data-w="DEAGLE" data-p="700">Desert Eagle<br><small>$700 | Урон 55</small></button>
   </div>
 </div>
 
@@ -61,7 +67,7 @@
   <div id="joyBase"><div id="joyKnob"></div></div>
   <div class="btns">
     <button id="btnDefuse">ДЕФЮЗ</button>
-    <button id="btnPlant">ПЛЕНТ</button>
+    <button id="btnPlant">ПЛЕНТ (5с)</button>
     <button id="btnFire">ОГОНЬ</button>
   </div>
 </div>
@@ -77,28 +83,81 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Аудио бомбы из видео (загрузи c4_round.mp3 в корень репозитория рядом с index.html)
+// ===== АУДИО (твой файл + встроенный Web Audio запасной) =====
 const c4Audio = new Audio('./VID_20261220_232702_328.mp4');
 c4Audio.preload = 'auto';
+let customAudioPlaying = false;
+let audioCtx = null;
 
-function startC4Audio() {
-  c4Audio.currentTime = 0;
-  c4Audio.play().catch(() => {});
+function ensureAudioCtx() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
 }
 
-function stopC4Audio() {
+function playTone(freq, dur, type = 'square', vol = 0.12) {
+  const ac = ensureAudioCtx();
+  if (!ac) return;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.value = vol;
+  osc.connect(gain);
+  gain.connect(ac.destination);
+  osc.start();
+  osc.stop(ac.currentTime + dur);
+}
+
+function playShotSound(w) {
+  if (w === 'AWP') playTone(160, 0.22, 'sawtooth', 0.18);
+  else if (w === 'DEAGLE') playTone(260, 0.11, 'sawtooth', 0.14);
+  else playTone(220, 0.06, 'square', 0.08);
+}
+
+function startC4Sound() {
+  customAudioPlaying = false;
+  c4Audio.currentTime = 0;
+  const p = c4Audio.play();
+  if (p !== undefined) {
+    p.then(() => { customAudioPlaying = true; })
+     .catch(() => { customAudioPlaying = false; });
+  }
+}
+
+function stopC4Sound() {
+  customAudioPlaying = false;
   c4Audio.pause();
   c4Audio.currentTime = 0;
 }
 
+function playBombBeep(urgent) {
+  if (!customAudioPlaying) {
+    playTone(urgent ? 1480 : 980, urgent ? 0.06 : 0.09, urgent ? 'sawtooth' : 'square', 0.14);
+  }
+}
+
+function playExplosionSound() {
+  if (!customAudioPlaying) {
+    playTone(75, 0.65, 'sawtooth', 0.28);
+    setTimeout(() => playTone(50, 0.55, 'square', 0.2), 120);
+  }
+}
+
+// ===== КАРТЫ И ОРУЖИЕ =====
 const mapW = 900;
 const mapH = 600;
+const PLANT_TIME = 5;   // 5 секунд на установку C4
+const BOMB_TIME = 40;   // 40 секунд до взрыва
+const DEFUSE_TIME = 5;  // 5 секунд на обезвреживание
 
 const weapons = {
-  'AK-47':  { dmg: 32, cd: 11, speed: 10.5, color: '#ffe066' },
-  'M4A4':   { dmg: 29, cd: 9,  speed: 11.0, color: '#90cdf4' },
-  'AWP':    { dmg: 95, cd: 45, speed: 16.0, color: '#f6ad55' },
-  'DEAGLE': { dmg: 52, cd: 18, speed: 12.0, color: '#fbd38d' }
+  'AK-47':  { name: 'AK-47',        dmg: 36, cd: 11, speed: 11.0, color: '#ffe066' },
+  'M4A4':   { name: 'M4A4',         dmg: 30, cd: 8,  speed: 11.5, color: '#90cdf4' },
+  'AWP':    { name: 'AWP',          dmg: 100, cd: 42, speed: 17.0, color: '#f6ad55' },
+  'DEAGLE': { name: 'Desert Eagle', dmg: 55, cd: 16, speed: 13.0, color: '#fbd38d' }
 };
 
 const borderWalls = [
@@ -113,8 +172,8 @@ const maps = {
     floor: '#c8b08a',
     wall: '#5c4e3d',
     sites: [
-      { name: 'A', x: 740, y: 110, r: 55 },
-      { name: 'B', x: 160, y: 110, r: 55 }
+      { name: 'A', x: 740, y: 110, r: 58 },
+      { name: 'B', x: 160, y: 110, r: 58 }
     ],
     tSpawn: { x: 450, y: 520 },
     ctSpawn: { x: 450, y: 95 },
@@ -132,8 +191,8 @@ const maps = {
     floor: '#9f876f',
     wall: '#4a352b',
     sites: [
-      { name: 'A', x: 780, y: 300, r: 55 },
-      { name: 'B', x: 140, y: 480, r: 55 }
+      { name: 'A', x: 780, y: 300, r: 58 },
+      { name: 'B', x: 140, y: 480, r: 58 }
     ],
     tSpawn: { x: 120, y: 110 },
     ctSpawn: { x: 760, y: 110 },
@@ -151,8 +210,8 @@ const maps = {
     floor: '#b9a37c',
     wall: '#3f4b59',
     sites: [
-      { name: 'A', x: 760, y: 470, r: 55 },
-      { name: 'B', x: 150, y: 130, r: 55 }
+      { name: 'A', x: 760, y: 470, r: 58 },
+      { name: 'B', x: 150, y: 130, r: 58 }
     ],
     tSpawn: { x: 450, y: 530 },
     ctSpawn: { x: 450, y: 80 },
@@ -176,8 +235,8 @@ let walls = [...borderWalls, ...currentMap.walls];
 let side = 'T';
 let scoreT = 0;
 let scoreCT = 0;
-let money = 1600;
-let weapon = 'AK-47';
+let money = 3000; // хватает сразу на AK-47 или Desert Eagle
+let weapon = 'DEAGLE';
 let player, enemies, bullets, state, nextRoundTimer = 0;
 
 function applyMap() {
@@ -187,40 +246,54 @@ function applyMap() {
 }
 
 function initRound(resetMatch = false) {
-  stopC4Audio();
+  stopC4Sound();
   if (resetMatch) {
     scoreT = 0;
     scoreCT = 0;
-    money = 1600;
-    weapon = 'AK-47';
+    money = 3000;
+    weapon = 'DEAGLE';
   }
   const startPos = side === 'T' ? currentMap.tSpawn : currentMap.ctSpawn;
   const botPos = side === 'T' ? currentMap.ctBots : currentMap.tBots;
 
   player = { x: startPos.x, y: startPos.y, r: 16, angle: side === 'T' ? -Math.PI / 2 : Math.PI / 2, hp: 100, speed: 3.6, cd: 0 };
-  enemies = botPos.map((p, idx) => ({ x: p.x, y: p.y, r: 16, hp: 65, speed: 1.35, cd: 65 + idx * 15 }));
+  enemies = botPos.map((p, idx) => ({ x: p.x, y: p.y, r: 16, hp: 65, speed: 1.3, cd: 70 + idx * 15 }));
   bullets = [];
-  state = { planted: false, bombX: 0, bombY: 0, bombTimer: 20, defuseProgress: 0, roundOver: false };
+  state = {
+    planted: false,
+    bombX: 0,
+    bombY: 0,
+    bombTimer: BOMB_TIME,
+    lastBeepSec: BOMB_TIME + 1,
+    plantProgress: 0,
+    defuseProgress: 0,
+    roundOver: false
+  };
   nextRoundTimer = 0;
   document.getElementById('msg').style.display = 'none';
   document.getElementById('bombHud').style.display = 'none';
   document.getElementById('btnPlant').style.display = side === 'T' ? 'inline-block' : 'none';
   document.getElementById('btnDefuse').style.display = 'none';
+  document.getElementById('shopMoney').textContent = `$${money}`;
 }
 initRound(true);
 
+// ===== УПРАВЛЕНИЕ =====
 const keys = {};
+let firing = false, planting = false, defusing = false;
+
 window.addEventListener('keydown', e => {
+  ensureAudioCtx();
   keys[e.code] = true;
   if (e.code === 'Space') shoot(player, true);
   if (e.code === 'KeyE') {
-    if (side === 'T') tryPlant();
+    if (side === 'T') planting = true;
     else defusing = true;
   }
 });
 window.addEventListener('keyup', e => {
   keys[e.code] = false;
-  if (e.code === 'KeyE') defusing = false;
+  if (e.code === 'KeyE') { planting = false; defusing = false; }
 });
 
 let joy = { active: false, dx: 0, dy: 0, id: null };
@@ -238,11 +311,12 @@ function handleJoyMove(clientX, clientY) {
   if (dist > max) { dx = (dx / dist) * max; dy = (dy / dist) * max; }
   joy.dx = dx / max;
   joy.dy = dy / max;
-  joyKnob.style.left = (32 + dx) + 'px';
-  joyKnob.style.top = (32 + dy) + 'px';
+  joyKnob.style.left = (33 + dx) + 'px';
+  joyKnob.style.top = (33 + dy) + 'px';
 }
 
 joyBase.addEventListener('touchstart', e => {
+  ensureAudioCtx();
   const t = e.changedTouches[0];
   joy.active = true; joy.id = t.identifier;
   handleJoyMove(t.clientX, t.clientY);
@@ -257,25 +331,28 @@ window.addEventListener('touchend', e => {
   for (const t of e.changedTouches) {
     if (t.identifier === joy.id) {
       joy.active = false; joy.dx = 0; joy.dy = 0; joy.id = null;
-      joyKnob.style.left = '30px'; joyKnob.style.top = '30px';
+      joyKnob.style.left = '31px'; joyKnob.style.top = '31px';
     }
   }
 });
 
-let firing = false, defusing = false;
 const btnFire = document.getElementById('btnFire');
-btnFire.addEventListener('touchstart', e => { e.preventDefault(); firing = true; });
+btnFire.addEventListener('touchstart', e => { e.preventDefault(); ensureAudioCtx(); firing = true; });
 btnFire.addEventListener('touchend', e => { e.preventDefault(); firing = false; });
-btnFire.addEventListener('mousedown', () => firing = true);
-window.addEventListener('mouseup', () => firing = false);
+btnFire.addEventListener('mousedown', () => { ensureAudioCtx(); firing = true; });
+
+const btnPlant = document.getElementById('btnPlant');
+btnPlant.addEventListener('touchstart', e => { e.preventDefault(); ensureAudioCtx(); planting = true; });
+btnPlant.addEventListener('touchend', e => { e.preventDefault(); planting = false; });
+btnPlant.addEventListener('mousedown', () => { ensureAudioCtx(); planting = true; });
 
 const btnDefuse = document.getElementById('btnDefuse');
-btnDefuse.addEventListener('touchstart', e => { e.preventDefault(); defusing = true; });
+btnDefuse.addEventListener('touchstart', e => { e.preventDefault(); ensureAudioCtx(); defusing = true; });
 btnDefuse.addEventListener('touchend', e => { e.preventDefault(); defusing = false; });
-btnDefuse.addEventListener('mousedown', () => defusing = true);
-window.addEventListener('mouseup', () => defusing = false);
+btnDefuse.addEventListener('mousedown', () => { ensureAudioCtx(); defusing = true; });
 
-document.getElementById('btnPlant').addEventListener('click', tryPlant);
+window.addEventListener('mouseup', () => { firing = false; planting = false; defusing = false; });
+
 document.getElementById('btnRestart').addEventListener('click', () => initRound(true));
 document.getElementById('btnMap').addEventListener('click', () => {
   mapIndex = (mapIndex + 1) % mapKeys.length;
@@ -288,22 +365,32 @@ document.getElementById('btnSide').addEventListener('click', () => {
   initRound(false);
 });
 
+// Меню закупа
 const shop = document.getElementById('shop');
-document.getElementById('btnShop').addEventListener('click', () => shop.style.display = 'block');
+document.getElementById('btnShop').addEventListener('click', () => {
+  ensureAudioCtx();
+  document.getElementById('shopMoney').textContent = `$${money}`;
+  shop.style.display = 'block';
+});
 document.getElementById('closeShop').addEventListener('click', () => shop.style.display = 'none');
 shop.querySelectorAll('button[data-w]').forEach(btn => {
   btn.addEventListener('click', () => {
     const w = btn.dataset.w;
     const p = Number(btn.dataset.p);
-    if (weapon === w) return;
+    if (weapon === w) { shop.style.display = 'none'; return; }
     if (money >= p) {
       money -= p;
       weapon = w;
+      playTone(620, 0.08, 'triangle', 0.12);
+      document.getElementById('shopMoney').textContent = `$${money}`;
       shop.style.display = 'none';
+    } else {
+      playTone(180, 0.12, 'sawtooth', 0.12);
     }
   });
 });
 
+// ===== ФИЗИКА И ЛОГИКА =====
 function circleRectCollide(cx, cy, r, rect) {
   const nearX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
   const nearY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
@@ -314,19 +401,8 @@ function canMove(nx, ny, r) {
   return !walls.some(w => circleRectCollide(nx, ny, r, w));
 }
 
-function tryPlant() {
-  if (side !== 'T' || state.planted || state.roundOver) return;
-  for (const s of currentMap.sites) {
-    if (Math.hypot(player.x - s.x, player.y - s.y) < s.r + 10) {
-      state.planted = true;
-      state.bombX = player.x;
-      state.bombY = player.y;
-      state.bombTimer = 20;
-      document.getElementById('bombHud').style.display = 'block';
-      startC4Audio();
-      return;
-    }
-  }
+function isInPlantSite(x, y) {
+  return currentMap.sites.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 12);
 }
 
 function shoot(from, isPlayer) {
@@ -334,7 +410,7 @@ function shoot(from, isPlayer) {
   const spec = isPlayer ? weapons[weapon] : { dmg: 12, cd: 75, speed: 5.5, color: '#ff6b6b' };
   let angle = from.angle;
   if (isPlayer && enemies.length > 0) {
-    let closest = null, minD = 340;
+    let closest = null, minD = 360;
     for (const e of enemies) {
       const d = Math.hypot(e.x - from.x, e.y - from.y);
       if (d < minD) { minD = d; closest = e; }
@@ -351,13 +427,14 @@ function shoot(from, isPlayer) {
     isPlayer
   });
   from.cd = spec.cd;
+  if (isPlayer) playShotSound(weapon);
 }
 
 function endRound(winner, text) {
   if (state.roundOver) return;
   state.roundOver = true;
   if (winner === 'T') scoreT++; else scoreCT++;
-  money += winner === side ? 1200 : 500;
+  money += winner === side ? 1500 : 800;
   nextRoundTimer = 150;
   const el = document.getElementById('msg');
   el.innerHTML = `<div style="font-size:18px;font-weight:bold;margin-bottom:6px;">${text}</div><div style="font-size:13px;opacity:0.85;">Новый раунд через 2.5 сек...</div>`;
@@ -387,6 +464,24 @@ function update() {
   if (player.cd > 0) player.cd--;
   if (firing) shoot(player, true);
 
+  // Установка C4 — удержание 5 секунд в зоне A или B
+  if (side === 'T' && !state.planted && planting && isInPlantSite(player.x, player.y)) {
+    state.plantProgress += 1 / 60;
+    if (state.plantProgress >= PLANT_TIME) {
+      state.plantProgress = 0;
+      state.planted = true;
+      state.bombX = player.x;
+      state.bombY = player.y;
+      state.bombTimer = BOMB_TIME;
+      state.lastBeepSec = BOMB_TIME + 1;
+      document.getElementById('bombHud').style.display = 'block';
+      startC4Sound();
+    }
+  } else {
+    state.plantProgress = 0;
+  }
+
+  // Боты
   for (const e of enemies) {
     const dx = player.x - e.x;
     const dy = player.y - e.y;
@@ -402,6 +497,7 @@ function update() {
     if (d < 360) shoot(e, false);
   }
 
+  // Пули
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx; b.y += b.vy;
@@ -427,22 +523,32 @@ function update() {
     }
   }
 
+  // Бомба — таймер 40 секунд и дефюз 5 секунд
   const nearBomb = state.planted && Math.hypot(player.x - state.bombX, player.y - state.bombY) < 48;
   btnDefuse.style.display = (side === 'CT' && nearBomb) ? 'inline-block' : 'none';
 
   if (state.planted) {
     state.bombTimer -= 1 / 60;
     document.getElementById('bombHud').textContent = `C4: ${Math.max(0, state.bombTimer).toFixed(1)}s`;
+
+    const sec = Math.ceil(state.bombTimer);
+    if (sec < state.lastBeepSec && sec > 0) {
+      state.lastBeepSec = sec;
+      playBombBeep(sec <= 10);
+    }
+
     if (side === 'CT' && nearBomb && defusing) {
       state.defuseProgress += 1 / 60;
-      if (state.defuseProgress >= 4) {
-        stopC4Audio();
+      if (state.defuseProgress >= DEFUSE_TIME) {
+        stopC4Sound();
         endRound('CT', 'БОМБА ОБЕЗВРЕЖЕНА — ПОБЕДА CT!');
       }
     } else {
       state.defuseProgress = 0;
     }
+
     if (state.bombTimer <= 0) {
+      playExplosionSound();
       endRound('T', 'БОМБА ВЗОРВАЛАСЬ — ПОБЕДА T!');
     }
   }
@@ -451,88 +557,10 @@ function update() {
     endRound(side, `ВСЕ ВРАГИ УНИЧТОЖЕНЫ — ПОБЕДА ${side}!`);
   }
 
-  document.getElementById('stats').textContent = `${side} | HP: ${player.hp} | $${money} | ${weapon} | ${scoreT}:${scoreCT}`;
+  document.getElementById('stats').textContent =
+    `${side} | HP: ${player.hp} | $${money} | ${weapons[weapon].name} | ${scoreT}:${scoreCT}`;
 }
 
 function draw() {
   ctx.fillStyle = '#181c22';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const scale = Math.min(canvas.width / mapW, canvas.height / mapH);
-  const ox = (canvas.width - mapW * scale) / 2;
-  const oy = (canvas.height - mapH * scale) / 2;
-
-  ctx.save();
-  ctx.translate(ox, oy);
-  ctx.scale(scale, scale);
-
-  ctx.fillStyle = currentMap.floor;
-  ctx.fillRect(0, 0, mapW, mapH);
-
-  for (const s of currentMap.sites) {
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(200, 60, 40, 0.25)';
-    ctx.fill();
-    ctx.strokeStyle = '#c0392b';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = '#900';
-    ctx.font = 'bold 36px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(s.name, s.x, s.y);
-  }
-
-  ctx.fillStyle = currentMap.wall;
-  for (const w of walls) ctx.fillRect(w.x, w.y, w.w, w.h);
-
-  if (state.planted) {
-    ctx.fillStyle = '#ff2222';
-    ctx.fillRect(state.bombX - 10, state.bombY - 8, 20, 16);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(state.bombX - 10, state.bombY - 8, 20, 16);
-    if (state.defuseProgress > 0) {
-      ctx.fillStyle = '#2b6cb0';
-      ctx.fillRect(state.bombX - 24, state.bombY - 22, (state.defuseProgress / 4) * 48, 6);
-    }
-  }
-
-  ctx.save();
-  ctx.translate(player.x, player.y);
-  ctx.rotate(player.angle);
-  ctx.fillStyle = side === 'T' ? '#e0a838' : '#2b6cb0';
-  ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#222';
-  ctx.fillRect(8, -4, 18, 8);
-  ctx.restore();
-
-  for (const e of enemies) {
-    ctx.save();
-    ctx.translate(e.x, e.y);
-    ctx.rotate(e.angle);
-    ctx.fillStyle = side === 'T' ? '#2b6cb0' : '#e0a838';
-    ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#111';
-    ctx.fillRect(8, -4, 16, 8);
-    ctx.restore();
-  }
-
-  for (const b of bullets) {
-    ctx.fillStyle = b.color;
-    ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
-  }
-
-  ctx.restore();
-}
-
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
-loop();
-</script>
-</body>
-</html>
+  ctx.fillRect(0,
