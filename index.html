@@ -136,26 +136,7 @@ function startC4Sound() {
   } catch (_) {}
 }
 
-function stopC4Sound() {
-  customAudioPlaying = false;
-  try {
-    c4Audio.pause();
-    c4Audio.currentTime = 0;
-  } catch (_) {}
-}
 
-function playBombBeep(urgent) {
-  if (!customAudioPlaying) {
-    playTone(urgent ? 1480 : 980, urgent ? 0.06 : 0.09, urgent ? 'sawtooth' : 'square', 0.14);
-  }
-}
-
-function playExplosionSound() {
-  if (!customAudioPlaying) {
-    playTone(72, 0.75, 'sawtooth', 0.3);
-    setTimeout(() => playTone(46, 0.65, 'square', 0.24), 120);
-  }
-}
 
 // ===== КАРТА MIRAGE И ОРУЖИЕ =====
 const mapW = 1000;
@@ -262,7 +243,8 @@ function initRound(resetMatch = false) {
   document.getElementById('shopMoney').textContent = `$${money}`;
 }
 initRound(true);
-
+const c4Audio = new Audio('./VID_20261220_232702_328.mp4');
+ 
 // ===== УПРАВЛЕНИЕ =====
 const keys = {};
 let firing = false, planting = false, defusing = false;
