@@ -30,6 +30,7 @@
   #shopGrid button { padding: 12px 8px; text-align: center; }
 
   #msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.95); border: 2px solid #e0a838; padding: 16px 24px; border-radius: 12px; text-align: center; display: none; z-index: 25; }
+  #errBox { position: fixed; bottom: 140px; left: 12px; right: 12px; background: rgba(120, 20, 20, 0.92); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 11px; display: none; z-index: 40; }
 </style>
 </head>
 <body>
@@ -62,6 +63,7 @@
 
 <canvas id="game"></canvas>
 <div id="msg"></div>
+<div id="errBox"></div>
 
 <div id="controls">
   <div id="joyBase"><div id="joyKnob"></div></div>
@@ -73,12 +75,18 @@
 </div>
 
 <script>
+const errBox = document.getElementById('errBox');
+window.addEventListener('error', (e) => {
+  errBox.style.display = 'block';
+  errBox.textContent = `Ошибка: ${e.message} (строка ${e.lineno})`;
+});
+
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  canvas.width = Math.max(1, window.innerWidth);
+  canvas.height = Math.max(1, window.innerHeight);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -93,7 +101,7 @@ function ensureAudioCtx() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
   if (!audioCtx) audioCtx = new Ctx();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
 
@@ -119,18 +127,21 @@ function playShotSound(w) {
 
 function startC4Sound() {
   customAudioPlaying = false;
-  c4Audio.currentTime = 0;
-  const p = c4Audio.play();
-  if (p !== undefined) {
-    p.then(() => { customAudioPlaying = true; })
-     .catch(() => { customAudioPlaying = false; });
-  }
+  try {
+    c4Audio.currentTime = 0;
+    const p = c4Audio.play();
+    if (p && p.then) {
+      p.then(() => { customAudioPlaying = true; }).catch(() => { customAudioPlaying = false; });
+    }
+  } catch (_) {}
 }
 
 function stopC4Sound() {
   customAudioPlaying = false;
-  c4Audio.pause();
-  c4Audio.currentTime = 0;
+  try {
+    c4Audio.pause();
+    c4Audio.currentTime = 0;
+  } catch (_) {}
 }
 
 function playBombBeep(urgent) {
@@ -152,7 +163,7 @@ const mapH = 680;
 const PLANT_TIME = 5;
 const BOMB_TIME = 40;
 const DEFUSE_TIME = 5;
-const BOMB_DAMAGE_RADIUS = 190; // вблизи урон есть, дальше — 0
+const BOMB_DAMAGE_RADIUS = 190;
 
 const weapons = {
   'AK-47':  { name: 'AK-47',        dmg: 36,  cd: 11, speed: 11.0, color: '#ffe066' },
@@ -163,7 +174,6 @@ const weapons = {
 
 const mirageMap = {
   floor: '#b9a279',
-  corridor: '#8f7d60',
   wall: '#3d4652',
   sites: [
     { name: 'A', x: 740, y: 500, r: 62 },
@@ -191,13 +201,10 @@ const mirageMap = {
     { x: 460, y: 340 }
   ],
   walls: [
-    // Границы
     { x: 0, y: 0, w: mapW, h: 20 },
     { x: 0, y: mapH - 20, w: mapW, h: 20 },
     { x: 0, y: 0, w: 20, h: mapH },
     { x: mapW - 20, y: 0, w: 20, h: mapH },
-
-    // Блоки планировки Mirage (Mid, Apartments, Market, A/B)
     { x: 350, y: 20,  w: 42, h: 170 },
     { x: 350, y: 280, w: 42, h: 185 },
     { x: 615, y: 135, w: 42, h: 155 },
@@ -230,37 +237,22 @@ function initRound(resetMatch = false) {
   const botPos = side === 'T' ? mirageMap.ctBots : mirageMap.tBots;
 
   player = {
-    x: startPos.x,
-    y: startPos.y,
-    r: 16,
+    x: startPos.x, y: startPos.y, r: 16,
     angle: side === 'T' ? Math.PI : 0,
-    hp: 100,
-    maxHp: 100,
-    speed: 3.6,
-    cd: 0
+    hp: 100, maxHp: 100, speed: 3.6, cd: 0
   };
   enemies = botPos.map((p, idx) => ({
-    x: p.x,
-    y: p.y,
-    r: 16,
-    hp: 100,
-    maxHp: 100,
-    speed: 1.25,
-    cd: 72 + idx * 15
+    x: p.x, y: p.y, r: 16, angle: 0,
+    hp: 100, maxHp: 100, speed: 1.25, cd: 72 + idx * 15
   }));
   bullets = [];
   particles = [];
   explosions = [];
   shakeTimer = 0;
   state = {
-    planted: false,
-    bombX: 0,
-    bombY: 0,
-    bombTimer: BOMB_TIME,
-    lastBeepSec: BOMB_TIME + 1,
-    plantProgress: 0,
-    defuseProgress: 0,
-    roundOver: false
+    planted: false, bombX: 0, bombY: 0,
+    bombTimer: BOMB_TIME, lastBeepSec: BOMB_TIME + 1,
+    plantProgress: 0, defuseProgress: 0, roundOver: false
   };
   nextRoundTimer = 0;
   document.getElementById('msg').style.display = 'none';
@@ -377,7 +369,7 @@ shop.querySelectorAll('button[data-w]').forEach(btn => {
   });
 });
 
-// ===== ФИЗИКА И ЭФФЕКТ ВЗРЫВА =====
+// ===== ФИЗИКА И ВЗРЫВ =====
 function circleRectCollide(cx, cy, r, rect) {
   const nearX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
   const nearY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
@@ -422,14 +414,12 @@ function spawnBombExplosion(x, y) {
   shakeTimer = 38;
   explosions.push({ x, y, r: 16, maxR: BOMB_DAMAGE_RADIUS, alpha: 1 });
 
-  // Огненное облако, искры и дым как в CS2[span_4](start_span)[span_4](end_span)
   for (let i = 0; i < 65; i++) {
     const ang = Math.random() * Math.PI * 2;
     const spd = 1.2 + Math.random() * 6.8;
     const isSmoke = i > 42;
     particles.push({
-      x,
-      y,
+      x, y,
       vx: Math.cos(ang) * spd,
       vy: Math.sin(ang) * spd,
       size: isSmoke ? 14 + Math.random() * 18 : 6 + Math.random() * 12,
@@ -441,7 +431,6 @@ function spawnBombExplosion(x, y) {
     });
   }
 
-  // Урон от бомбы: вблизи бьёт, вдали — 0
   const applyProximityDamage = (unit) => {
     const dist = Math.hypot(unit.x - x, unit.y - y);
     if (dist >= BOMB_DAMAGE_RADIUS) return 0;
@@ -476,7 +465,6 @@ function endRound(winner, text) {
 function update() {
   if (shakeTimer > 0) shakeTimer--;
 
-  // Обновление частиц и волн взрыва даже после детонации
   for (let i = explosions.length - 1; i >= 0; i--) {
     const ex = explosions[i];
     ex.r += (ex.maxR - ex.r) * 0.16;
@@ -485,10 +473,8 @@ function update() {
   }
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
-    pt.x += pt.vx;
-    pt.y += pt.vy;
-    pt.vx *= 0.94;
-    pt.vy *= 0.94;
+    pt.x += pt.vx; pt.y += pt.vy;
+    pt.vx *= 0.94; pt.vy *= 0.94;
     pt.life--;
     if (pt.life <= 0) particles.splice(i, 1);
   }
@@ -534,7 +520,7 @@ function update() {
   for (const e of enemies) {
     const dx = player.x - e.x;
     const dy = player.y - e.y;
-    const d = Math.hypot(dx, dy);
+    const d = Math.hypot(dx, dy) || 1;
     e.angle = Math.atan2(dy, dx);
     if (d > 140) {
       const ex = (dx / d) * e.speed;
@@ -564,9 +550,7 @@ function update() {
     } else if (Math.hypot(b.x - player.x, b.y - player.y) < player.r + 4) {
       player.hp = Math.max(0, player.hp - b.dmg);
       bullets.splice(i, 1);
-      if (player.hp <= 0) {
-        endRound(side === 'T' ? 'CT' : 'T', 'ТЫ ПОГИБ');
-      }
+      if (player.hp <= 0) endRound(side === 'T' ? 'CT' : 'T', 'ТЫ ПОГИБ');
     }
   }
 
@@ -582,7 +566,3 @@ function update() {
       state.lastBeepSec = sec;
       playBombBeep(sec <= 10);
     }
-
-    if (side === 'CT' && nearBomb && defusing) {
-      state.defuseProgress += 1 / 60;
-      if (state.defuseProgress >= D
