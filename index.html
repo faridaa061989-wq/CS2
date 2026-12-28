@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>CS2 2D Mobile</title>
+<title>CS2 2D Mirage</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #1e2228; font-family: Arial, sans-serif; color: #fff; touch-action: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #181c22; font-family: Arial, sans-serif; color: #fff; touch-action: none; }
   canvas { display: block; width: 100vw; height: 100vh; }
 
   #hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; font-size: 12px; }
@@ -40,7 +40,7 @@
     <div class="badge bomb" id="bombHud">C4: 40.0s</div>
   </div>
   <div class="hud-group">
-    <button id="btnMap" style="padding:6px 10px; font-size:12px;">КАРТА: DUST2</button>
+    <div class="badge">MIRAGE</div>
     <button id="btnSide" style="padding:6px 10px; font-size:12px;">СТОРОНА: T</button>
     <button id="btnShop" style="padding:6px 10px; font-size:12px; background:#b7791f;">ЗАКУП</button>
     <button id="btnRestart" style="padding:6px 10px; font-size:12px;">РЕСТАРТ</button>
@@ -83,7 +83,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// ===== АУДИО (твой файл + встроенный Web Audio запасной) =====
+// ===== АУДИО =====
 const c4Audio = new Audio('./VID_20261220_232702_328.mp4');
 c4Audio.preload = 'auto';
 let customAudioPlaying = false;
@@ -141,109 +141,82 @@ function playBombBeep(urgent) {
 
 function playExplosionSound() {
   if (!customAudioPlaying) {
-    playTone(75, 0.65, 'sawtooth', 0.28);
-    setTimeout(() => playTone(50, 0.55, 'square', 0.2), 120);
+    playTone(72, 0.75, 'sawtooth', 0.3);
+    setTimeout(() => playTone(46, 0.65, 'square', 0.24), 120);
   }
 }
 
-// ===== КАРТЫ И ОРУЖИЕ =====
-const mapW = 900;
-const mapH = 600;
-const PLANT_TIME = 5;   // 5 секунд на установку C4
-const BOMB_TIME = 40;   // 40 секунд до взрыва
-const DEFUSE_TIME = 5;  // 5 секунд на обезвреживание
+// ===== КАРТА MIRAGE И ОРУЖИЕ =====
+const mapW = 1000;
+const mapH = 680;
+const PLANT_TIME = 5;
+const BOMB_TIME = 40;
+const DEFUSE_TIME = 5;
+const BOMB_DAMAGE_RADIUS = 190; // вблизи урон есть, дальше — 0
 
 const weapons = {
-  'AK-47':  { name: 'AK-47',        dmg: 36, cd: 11, speed: 11.0, color: '#ffe066' },
-  'M4A4':   { name: 'M4A4',         dmg: 30, cd: 8,  speed: 11.5, color: '#90cdf4' },
+  'AK-47':  { name: 'AK-47',        dmg: 36,  cd: 11, speed: 11.0, color: '#ffe066' },
+  'M4A4':   { name: 'M4A4',         dmg: 30,  cd: 8,  speed: 11.5, color: '#90cdf4' },
   'AWP':    { name: 'AWP',          dmg: 100, cd: 42, speed: 17.0, color: '#f6ad55' },
-  'DEAGLE': { name: 'Desert Eagle', dmg: 55, cd: 16, speed: 13.0, color: '#fbd38d' }
+  'DEAGLE': { name: 'Desert Eagle', dmg: 55,  cd: 16, speed: 13.0, color: '#fbd38d' }
 };
 
-const borderWalls = [
-  { x: 0, y: 0, w: mapW, h: 20 },
-  { x: 0, y: mapH - 20, w: mapW, h: 20 },
-  { x: 0, y: 0, w: 20, h: mapH },
-  { x: mapW - 20, y: 0, w: 20, h: mapH }
-];
+const mirageMap = {
+  floor: '#b9a279',
+  corridor: '#8f7d60',
+  wall: '#3d4652',
+  sites: [
+    { name: 'A', x: 740, y: 500, r: 62 },
+    { name: 'B', x: 185, y: 185, r: 62 }
+  ],
+  labels: [
+    { t: 'T SPAWN', x: 925, y: 340 },
+    { t: 'APTS', x: 700, y: 78 },
+    { t: 'MID', x: 540, y: 340 },
+    { t: 'CONNECTOR', x: 515, y: 470 },
+    { t: 'PALACE', x: 840, y: 615 },
+    { t: 'MARKET', x: 215, y: 365 },
+    { t: 'CT SPAWN', x: 245, y: 575 }
+  ],
+  tSpawn: { x: 915, y: 340 },
+  ctSpawn: { x: 250, y: 570 },
+  tBots: [
+    { x: 870, y: 270 },
+    { x: 870, y: 410 },
+    { x: 760, y: 340 }
+  ],
+  ctBots: [
+    { x: 730, y: 495 },
+    { x: 190, y: 190 },
+    { x: 460, y: 340 }
+  ],
+  walls: [
+    // Границы
+    { x: 0, y: 0, w: mapW, h: 20 },
+    { x: 0, y: mapH - 20, w: mapW, h: 20 },
+    { x: 0, y: 0, w: 20, h: mapH },
+    { x: mapW - 20, y: 0, w: 20, h: mapH },
 
-const maps = {
-  DUST2: {
-    floor: '#c8b08a',
-    wall: '#5c4e3d',
-    sites: [
-      { name: 'A', x: 740, y: 110, r: 58 },
-      { name: 'B', x: 160, y: 110, r: 58 }
-    ],
-    tSpawn: { x: 450, y: 520 },
-    ctSpawn: { x: 450, y: 95 },
-    tBots: [{ x: 320, y: 520 }, { x: 450, y: 530 }, { x: 580, y: 520 }],
-    ctBots: [{ x: 160, y: 140 }, { x: 740, y: 140 }, { x: 450, y: 120 }],
-    walls: [
-      { x: 240, y: 150, w: 40, h: 160 },
-      { x: 620, y: 150, w: 40, h: 160 },
-      { x: 380, y: 260, w: 140, h: 50 },
-      { x: 200, y: 420, w: 120, h: 40 },
-      { x: 580, y: 420, w: 120, h: 40 }
-    ]
-  },
-  INFERNO: {
-    floor: '#9f876f',
-    wall: '#4a352b',
-    sites: [
-      { name: 'A', x: 780, y: 300, r: 58 },
-      { name: 'B', x: 140, y: 480, r: 58 }
-    ],
-    tSpawn: { x: 120, y: 110 },
-    ctSpawn: { x: 760, y: 110 },
-    tBots: [{ x: 90, y: 150 }, { x: 170, y: 100 }, { x: 130, y: 180 }],
-    ctBots: [{ x: 770, y: 290 }, { x: 150, y: 470 }, { x: 640, y: 460 }],
-    walls: [
-      { x: 260, y: 20, w: 35, h: 220 },
-      { x: 560, y: 20, w: 35, h: 220 },
-      { x: 260, y: 340, w: 220, h: 35 },
-      { x: 560, y: 340, w: 35, h: 160 },
-      { x: 380, y: 170, w: 90, h: 45 }
-    ]
-  },
-  MIRAGE: {
-    floor: '#b9a37c',
-    wall: '#3f4b59',
-    sites: [
-      { name: 'A', x: 760, y: 470, r: 58 },
-      { name: 'B', x: 150, y: 130, r: 58 }
-    ],
-    tSpawn: { x: 450, y: 530 },
-    ctSpawn: { x: 450, y: 80 },
-    tBots: [{ x: 330, y: 520 }, { x: 450, y: 540 }, { x: 570, y: 520 }],
-    ctBots: [{ x: 750, y: 460 }, { x: 160, y: 140 }, { x: 450, y: 220 }],
-    walls: [
-      { x: 170, y: 250, w: 160, h: 38 },
-      { x: 570, y: 250, w: 160, h: 38 },
-      { x: 410, y: 190, w: 80, h: 170 },
-      { x: 280, y: 410, w: 85, h: 36 },
-      { x: 540, y: 410, w: 85, h: 36 }
-    ]
-  }
+    // Блоки планировки Mirage (Mid, Apartments, Market, A/B)
+    { x: 350, y: 20,  w: 42, h: 170 },
+    { x: 350, y: 280, w: 42, h: 185 },
+    { x: 615, y: 135, w: 42, h: 155 },
+    { x: 615, y: 375, w: 42, h: 150 },
+    { x: 120, y: 295, w: 175, h: 38 },
+    { x: 420, y: 535, w: 235, h: 38 },
+    { x: 710, y: 210, w: 115, h: 36 },
+    { x: 485, y: 245, w: 75, h: 34 },
+    { x: 795, y: 430, w: 45, h: 115 }
+  ]
 };
-
-const mapKeys = Object.keys(maps);
-let mapIndex = 0;
-let currentMap = maps[mapKeys[mapIndex]];
-let walls = [...borderWalls, ...currentMap.walls];
 
 let side = 'T';
 let scoreT = 0;
 let scoreCT = 0;
-let money = 3000; // хватает сразу на AK-47 или Desert Eagle
+let money = 3000;
 let weapon = 'DEAGLE';
-let player, enemies, bullets, state, nextRoundTimer = 0;
-
-function applyMap() {
-  currentMap = maps[mapKeys[mapIndex]];
-  walls = [...borderWalls, ...currentMap.walls];
-  document.getElementById('btnMap').textContent = `КАРТА: ${mapKeys[mapIndex]}`;
-}
+let player, enemies, bullets, particles, explosions, shakeTimer = 0;
+let state, nextRoundTimer = 0;
 
 function initRound(resetMatch = false) {
   stopC4Sound();
@@ -253,12 +226,32 @@ function initRound(resetMatch = false) {
     money = 3000;
     weapon = 'DEAGLE';
   }
-  const startPos = side === 'T' ? currentMap.tSpawn : currentMap.ctSpawn;
-  const botPos = side === 'T' ? currentMap.ctBots : currentMap.tBots;
+  const startPos = side === 'T' ? mirageMap.tSpawn : mirageMap.ctSpawn;
+  const botPos = side === 'T' ? mirageMap.ctBots : mirageMap.tBots;
 
-  player = { x: startPos.x, y: startPos.y, r: 16, angle: side === 'T' ? -Math.PI / 2 : Math.PI / 2, hp: 100, speed: 3.6, cd: 0 };
-  enemies = botPos.map((p, idx) => ({ x: p.x, y: p.y, r: 16, hp: 65, speed: 1.3, cd: 70 + idx * 15 }));
+  player = {
+    x: startPos.x,
+    y: startPos.y,
+    r: 16,
+    angle: side === 'T' ? Math.PI : 0,
+    hp: 100,
+    maxHp: 100,
+    speed: 3.6,
+    cd: 0
+  };
+  enemies = botPos.map((p, idx) => ({
+    x: p.x,
+    y: p.y,
+    r: 16,
+    hp: 100,
+    maxHp: 100,
+    speed: 1.25,
+    cd: 72 + idx * 15
+  }));
   bullets = [];
+  particles = [];
+  explosions = [];
+  shakeTimer = 0;
   state = {
     planted: false,
     bombX: 0,
@@ -354,18 +347,12 @@ btnDefuse.addEventListener('mousedown', () => { ensureAudioCtx(); defusing = tru
 window.addEventListener('mouseup', () => { firing = false; planting = false; defusing = false; });
 
 document.getElementById('btnRestart').addEventListener('click', () => initRound(true));
-document.getElementById('btnMap').addEventListener('click', () => {
-  mapIndex = (mapIndex + 1) % mapKeys.length;
-  applyMap();
-  initRound(false);
-});
 document.getElementById('btnSide').addEventListener('click', () => {
   side = side === 'T' ? 'CT' : 'T';
   document.getElementById('btnSide').textContent = `СТОРОНА: ${side}`;
   initRound(false);
 });
 
-// Меню закупа
 const shop = document.getElementById('shop');
 document.getElementById('btnShop').addEventListener('click', () => {
   ensureAudioCtx();
@@ -390,7 +377,7 @@ shop.querySelectorAll('button[data-w]').forEach(btn => {
   });
 });
 
-// ===== ФИЗИКА И ЛОГИКА =====
+// ===== ФИЗИКА И ЭФФЕКТ ВЗРЫВА =====
 function circleRectCollide(cx, cy, r, rect) {
   const nearX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
   const nearY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
@@ -398,11 +385,11 @@ function circleRectCollide(cx, cy, r, rect) {
 }
 
 function canMove(nx, ny, r) {
-  return !walls.some(w => circleRectCollide(nx, ny, r, w));
+  return !mirageMap.walls.some(w => circleRectCollide(nx, ny, r, w));
 }
 
 function isInPlantSite(x, y) {
-  return currentMap.sites.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 12);
+  return mirageMap.sites.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 12);
 }
 
 function shoot(from, isPlayer) {
@@ -430,18 +417,82 @@ function shoot(from, isPlayer) {
   if (isPlayer) playShotSound(weapon);
 }
 
+function spawnBombExplosion(x, y) {
+  playExplosionSound();
+  shakeTimer = 38;
+  explosions.push({ x, y, r: 16, maxR: BOMB_DAMAGE_RADIUS, alpha: 1 });
+
+  // Огненное облако, искры и дым как в CS2[span_4](start_span)[span_4](end_span)
+  for (let i = 0; i < 65; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1.2 + Math.random() * 6.8;
+    const isSmoke = i > 42;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      size: isSmoke ? 14 + Math.random() * 18 : 6 + Math.random() * 12,
+      life: isSmoke ? 55 + Math.random() * 35 : 22 + Math.random() * 22,
+      maxLife: isSmoke ? 90 : 44,
+      color: isSmoke
+        ? 'rgba(65, 62, 58, 0.72)'
+        : (Math.random() > 0.45 ? '#ff7b1c' : '#ffd166')
+    });
+  }
+
+  // Урон от бомбы: вблизи бьёт, вдали — 0
+  const applyProximityDamage = (unit) => {
+    const dist = Math.hypot(unit.x - x, unit.y - y);
+    if (dist >= BOMB_DAMAGE_RADIUS) return 0;
+    const factor = 1 - dist / BOMB_DAMAGE_RADIUS;
+    return Math.round(factor * factor * 115);
+  };
+
+  const pDmg = applyProximityDamage(player);
+  if (pDmg > 0) player.hp = Math.max(0, player.hp - pDmg);
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    const eDmg = applyProximityDamage(e);
+    if (eDmg > 0) {
+      e.hp -= eDmg;
+      if (e.hp <= 0) enemies.splice(i, 1);
+    }
+  }
+}
+
 function endRound(winner, text) {
   if (state.roundOver) return;
   state.roundOver = true;
   if (winner === 'T') scoreT++; else scoreCT++;
   money += winner === side ? 1500 : 800;
-  nextRoundTimer = 150;
+  nextRoundTimer = 175;
   const el = document.getElementById('msg');
-  el.innerHTML = `<div style="font-size:18px;font-weight:bold;margin-bottom:6px;">${text}</div><div style="font-size:13px;opacity:0.85;">Новый раунд через 2.5 сек...</div>`;
+  el.innerHTML = `<div style="font-size:18px;font-weight:bold;margin-bottom:6px;">${text}</div><div style="font-size:13px;opacity:0.85;">Новый раунд...</div>`;
   el.style.display = 'block';
 }
 
 function update() {
+  if (shakeTimer > 0) shakeTimer--;
+
+  // Обновление частиц и волн взрыва даже после детонации
+  for (let i = explosions.length - 1; i >= 0; i--) {
+    const ex = explosions[i];
+    ex.r += (ex.maxR - ex.r) * 0.16;
+    ex.alpha -= 0.032;
+    if (ex.alpha <= 0) explosions.splice(i, 1);
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.vx *= 0.94;
+    pt.vy *= 0.94;
+    pt.life--;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
   if (state.roundOver) {
     if (--nextRoundTimer <= 0) initRound(false);
     return;
@@ -464,7 +515,6 @@ function update() {
   if (player.cd > 0) player.cd--;
   if (firing) shoot(player, true);
 
-  // Установка C4 — удержание 5 секунд в зоне A или B
   if (side === 'T' && !state.planted && planting && isInPlantSite(player.x, player.y)) {
     state.plantProgress += 1 / 60;
     if (state.plantProgress >= PLANT_TIME) {
@@ -481,7 +531,6 @@ function update() {
     state.plantProgress = 0;
   }
 
-  // Боты
   for (const e of enemies) {
     const dx = player.x - e.x;
     const dy = player.y - e.y;
@@ -497,7 +546,6 @@ function update() {
     if (d < 360) shoot(e, false);
   }
 
-  // Пули
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx; b.y += b.vy;
@@ -514,17 +562,15 @@ function update() {
         }
       }
     } else if (Math.hypot(b.x - player.x, b.y - player.y) < player.r + 4) {
-      player.hp -= b.dmg;
+      player.hp = Math.max(0, player.hp - b.dmg);
       bullets.splice(i, 1);
       if (player.hp <= 0) {
-        player.hp = 0;
         endRound(side === 'T' ? 'CT' : 'T', 'ТЫ ПОГИБ');
       }
     }
   }
 
-  // Бомба — таймер 40 секунд и дефюз 5 секунд
-  const nearBomb = state.planted && Math.hypot(player.x - state.bombX, player.y - state.bombY) < 48;
+  const nearBomb = state.planted && Math.hypot(player.x - state.bombX, player.y - state.bombY) < 52;
   btnDefuse.style.display = (side === 'CT' && nearBomb) ? 'inline-block' : 'none';
 
   if (state.planted) {
@@ -539,28 +585,4 @@ function update() {
 
     if (side === 'CT' && nearBomb && defusing) {
       state.defuseProgress += 1 / 60;
-      if (state.defuseProgress >= DEFUSE_TIME) {
-        stopC4Sound();
-        endRound('CT', 'БОМБА ОБЕЗВРЕЖЕНА — ПОБЕДА CT!');
-      }
-    } else {
-      state.defuseProgress = 0;
-    }
-
-    if (state.bombTimer <= 0) {
-      playExplosionSound();
-      endRound('T', 'БОМБА ВЗОРВАЛАСЬ — ПОБЕДА T!');
-    }
-  }
-
-  if (enemies.length === 0 && !state.planted) {
-    endRound(side, `ВСЕ ВРАГИ УНИЧТОЖЕНЫ — ПОБЕДА ${side}!`);
-  }
-
-  document.getElementById('stats').textContent =
-    `${side} | HP: ${player.hp} | $${money} | ${weapons[weapon].name} | ${scoreT}:${scoreCT}`;
-}
-
-function draw() {
-  ctx.fillStyle = '#181c22';
-  ctx.fillRect(0,
+      if (state.defuseProgress >= D
