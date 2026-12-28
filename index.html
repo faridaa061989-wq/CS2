@@ -8,35 +8,59 @@
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #1e2228; font-family: Arial, sans-serif; color: #fff; touch-action: none; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  #hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; font-size: 13px; }
-  .badge { background: rgba(15, 20, 28, 0.85); border: 1px solid rgba(255,255,255,0.2); padding: 6px 10px; border-radius: 8px; }
-  .bomb { background: rgba(180, 30, 30, 0.9); display: none; font-weight: bold; }
+  #hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; font-size: 12px; }
+  .hud-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+  .badge { background: rgba(15, 20, 28, 0.88); border: 1px solid rgba(255,255,255,0.2); padding: 6px 10px; border-radius: 8px; }
+  .bomb { background: rgba(180, 30, 30, 0.92); display: none; font-weight: bold; }
   #controls { position: fixed; bottom: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
   #joyBase { width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.3); position: relative; pointer-events: auto; }
   #joyKnob { width: 46px; height: 46px; border-radius: 50%; background: #e0a838; position: absolute; left: 30px; top: 30px; }
-  .btns { display: flex; gap: 10px; pointer-events: auto; }
-  button { background: rgba(25, 32, 42, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 10px; padding: 14px 16px; font-size: 14px; font-weight: bold; }
+  .btns { display: flex; gap: 8px; pointer-events: auto; }
+  button { background: rgba(25, 32, 42, 0.92); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 10px; padding: 12px 14px; font-size: 13px; font-weight: bold; }
   button:active { transform: scale(0.95); background: #3b4658; }
-  #btnFire { background: rgba(200, 60, 40, 0.92); }
-  #btnPlant { background: rgba(210, 140, 20, 0.92); }
-  #msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.92); border: 2px solid #e0a838; padding: 16px 24px; border-radius: 12px; text-align: center; display: none; z-index: 20; }
+  #btnFire { background: rgba(200, 60, 40, 0.94); }
+  #btnPlant { background: rgba(210, 140, 20, 0.94); }
+  #btnDefuse { background: rgba(35, 115, 210, 0.94); display: none; }
+  #shop { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.96); border: 2px solid #e0a838; border-radius: 12px; padding: 14px; width: min(340px, 92vw); display: none; z-index: 25; }
+  #shopGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  #msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 28, 0.95); border: 2px solid #e0a838; padding: 16px 24px; border-radius: 12px; text-align: center; display: none; z-index: 20; }
 </style>
 </head>
 <body>
 
 <div id="hud">
-  <div class="badge" id="stats">HP: 100 | $800 | Счёт: 0</div>
-  <div class="badge bomb" id="bombHud">C4: 20.0s</div>
-  <button id="btnRestart" style="pointer-events:auto; padding:6px 10px; font-size:12px;">РЕСТАРТ</button>
+  <div class="hud-group">
+    <div class="badge" id="stats">T | HP: 100 | $1600 | AK-47 | 0:0</div>
+    <div class="badge bomb" id="bombHud">C4: 20.0s</div>
+  </div>
+  <div class="hud-group">
+    <button id="btnMap" style="padding:6px 10px; font-size:12px;">КАРТА: DUST2</button>
+    <button id="btnSide" style="padding:6px 10px; font-size:12px;">СТОРОНА: T</button>
+    <button id="btnShop" style="padding:6px 10px; font-size:12px;">ЗАКУП</button>
+    <button id="btnRestart" style="padding:6px 10px; font-size:12px;">РЕСТАРТ</button>
+  </div>
+</div>
+
+<div id="shop">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <strong>Закуп оружия</strong>
+    <button id="closeShop" style="padding:4px 10px; font-size:12px;">X</button>
+  </div>
+  <div id="shopGrid">
+    <button data-w="AK-47" data-p="2700">AK-47<br><small>$2700</small></button>
+    <button data-w="M4A4" data-p="3100">M4A4<br><small>$3100</small></button>
+    <button data-w="AWP" data-p="4750">AWP<br><small>$4750</small></button>
+    <button data-w="DEAGLE" data-p="700">Deagle<br><small>$700</small></button>
+  </div>
 </div>
 
 <canvas id="game"></canvas>
-
 <div id="msg"></div>
 
 <div id="controls">
   <div id="joyBase"><div id="joyKnob"></div></div>
   <div class="btns">
+    <button id="btnDefuse">ДЕФЮЗ</button>
     <button id="btnPlant">ПЛЕНТ</button>
     <button id="btnFire">ОГОНЬ</button>
   </div>
@@ -53,60 +77,151 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Игровые константы карты
+// Аудио бомбы из видео (загрузи c4_round.mp3 в корень репозитория рядом с index.html)
+const c4Audio = new Audio('./c4_round.mp3');
+c4Audio.preload = 'auto';
+
+function startC4Audio() {
+  c4Audio.currentTime = 0;
+  c4Audio.play().catch(() => {});
+}
+
+function stopC4Audio() {
+  c4Audio.pause();
+  c4Audio.currentTime = 0;
+}
+
 const mapW = 900;
 const mapH = 600;
 
-const walls = [
+const weapons = {
+  'AK-47':  { dmg: 32, cd: 11, speed: 10.5, color: '#ffe066' },
+  'M4A4':   { dmg: 29, cd: 9,  speed: 11.0, color: '#90cdf4' },
+  'AWP':    { dmg: 95, cd: 45, speed: 16.0, color: '#f6ad55' },
+  'DEAGLE': { dmg: 52, cd: 18, speed: 12.0, color: '#fbd38d' }
+};
+
+const borderWalls = [
   { x: 0, y: 0, w: mapW, h: 20 },
   { x: 0, y: mapH - 20, w: mapW, h: 20 },
   { x: 0, y: 0, w: 20, h: mapH },
-  { x: mapW - 20, y: 0, w: 20, h: mapH },
-  // Укрытия в центре и на подходах
-  { x: 240, y: 150, w: 40, h: 160 },
-  { x: 620, y: 150, w: 40, h: 160 },
-  { x: 380, y: 260, w: 140, h: 50 },
-  { x: 200, y: 420, w: 120, h: 40 },
-  { x: 580, y: 420, w: 120, h: 40 }
+  { x: mapW - 20, y: 0, w: 20, h: mapH }
 ];
 
-const sites = [
-  { name: 'A', x: 740, y: 110, r: 55 },
-  { name: 'B', x: 160, y: 110, r: 55 }
-];
+const maps = {
+  DUST2: {
+    floor: '#c8b08a',
+    wall: '#5c4e3d',
+    sites: [
+      { name: 'A', x: 740, y: 110, r: 55 },
+      { name: 'B', x: 160, y: 110, r: 55 }
+    ],
+    tSpawn: { x: 450, y: 520 },
+    ctSpawn: { x: 450, y: 95 },
+    tBots: [{ x: 320, y: 520 }, { x: 450, y: 530 }, { x: 580, y: 520 }],
+    ctBots: [{ x: 160, y: 140 }, { x: 740, y: 140 }, { x: 450, y: 120 }],
+    walls: [
+      { x: 240, y: 150, w: 40, h: 160 },
+      { x: 620, y: 150, w: 40, h: 160 },
+      { x: 380, y: 260, w: 140, h: 50 },
+      { x: 200, y: 420, w: 120, h: 40 },
+      { x: 580, y: 420, w: 120, h: 40 }
+    ]
+  },
+  INFERNO: {
+    floor: '#9f876f',
+    wall: '#4a352b',
+    sites: [
+      { name: 'A', x: 780, y: 300, r: 55 },
+      { name: 'B', x: 140, y: 480, r: 55 }
+    ],
+    tSpawn: { x: 120, y: 110 },
+    ctSpawn: { x: 760, y: 110 },
+    tBots: [{ x: 90, y: 150 }, { x: 170, y: 100 }, { x: 130, y: 180 }],
+    ctBots: [{ x: 770, y: 290 }, { x: 150, y: 470 }, { x: 640, y: 460 }],
+    walls: [
+      { x: 260, y: 20, w: 35, h: 220 },
+      { x: 560, y: 20, w: 35, h: 220 },
+      { x: 260, y: 340, w: 220, h: 35 },
+      { x: 560, y: 340, w: 35, h: 160 },
+      { x: 380, y: 170, w: 90, h: 45 }
+    ]
+  },
+  MIRAGE: {
+    floor: '#b9a37c',
+    wall: '#3f4b59',
+    sites: [
+      { name: 'A', x: 760, y: 470, r: 55 },
+      { name: 'B', x: 150, y: 130, r: 55 }
+    ],
+    tSpawn: { x: 450, y: 530 },
+    ctSpawn: { x: 450, y: 80 },
+    tBots: [{ x: 330, y: 520 }, { x: 450, y: 540 }, { x: 570, y: 520 }],
+    ctBots: [{ x: 750, y: 460 }, { x: 160, y: 140 }, { x: 450, y: 220 }],
+    walls: [
+      { x: 170, y: 250, w: 160, h: 38 },
+      { x: 570, y: 250, w: 160, h: 38 },
+      { x: 410, y: 190, w: 80, h: 170 },
+      { x: 280, y: 410, w: 85, h: 36 },
+      { x: 540, y: 410, w: 85, h: 36 }
+    ]
+  }
+};
 
-let player, enemies, bullets, state;
+const mapKeys = Object.keys(maps);
+let mapIndex = 0;
+let currentMap = maps[mapKeys[mapIndex]];
+let walls = [...borderWalls, ...currentMap.walls];
 
-function initGame() {
-  player = { x: 450, y: 500, r: 16, angle: -Math.PI / 2, hp: 100, speed: 3.6, cd: 0 };
-  enemies = [
-    { x: 160, y: 140, r: 16, hp: 60, speed: 1.4, cd: 60 },
-    { x: 740, y: 140, r: 16, hp: 60, speed: 1.4, cd: 90 },
-    { x: 450, y: 120, r: 16, hp: 60, speed: 1.3, cd: 75 }
-  ];
+let side = 'T';
+let scoreT = 0;
+let scoreCT = 0;
+let money = 1600;
+let weapon = 'AK-47';
+let player, enemies, bullets, state, nextRoundTimer = 0;
+
+function applyMap() {
+  currentMap = maps[mapKeys[mapIndex]];
+  walls = [...borderWalls, ...currentMap.walls];
+  document.getElementById('btnMap').textContent = `КАРТА: ${mapKeys[mapIndex]}`;
+}
+
+function initRound(resetMatch = false) {
+  stopC4Audio();
+  if (resetMatch) {
+    scoreT = 0;
+    scoreCT = 0;
+    money = 1600;
+    weapon = 'AK-47';
+  }
+  const startPos = side === 'T' ? currentMap.tSpawn : currentMap.ctSpawn;
+  const botPos = side === 'T' ? currentMap.ctBots : currentMap.tBots;
+
+  player = { x: startPos.x, y: startPos.y, r: 16, angle: side === 'T' ? -Math.PI / 2 : Math.PI / 2, hp: 100, speed: 3.6, cd: 0 };
+  enemies = botPos.map((p, idx) => ({ x: p.x, y: p.y, r: 16, hp: 65, speed: 1.35, cd: 65 + idx * 15 }));
   bullets = [];
-  state = {
-    money: 800,
-    kills: 0,
-    planted: false,
-    bombX: 0,
-    bombY: 0,
-    bombTimer: 20,
-    gameOver: false
-  };
+  state = { planted: false, bombX: 0, bombY: 0, bombTimer: 20, defuseProgress: 0, roundOver: false };
+  nextRoundTimer = 0;
   document.getElementById('msg').style.display = 'none';
   document.getElementById('bombHud').style.display = 'none';
+  document.getElementById('btnPlant').style.display = side === 'T' ? 'inline-block' : 'none';
+  document.getElementById('btnDefuse').style.display = 'none';
 }
-initGame();
+initRound(true);
 
-// Управление (клавиатура + джойстик)
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space') shoot(player, true);
-  if (e.code === 'KeyE') tryPlant();
+  if (e.code === 'KeyE') {
+    if (side === 'T') tryPlant();
+    else defusing = true;
+  }
 });
-window.addEventListener('keyup', e => keys[e.code] = false);
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'KeyE') defusing = false;
+});
 
 let joy = { active: false, dx: 0, dy: 0, id: null };
 const joyBase = document.getElementById('joyBase');
@@ -147,15 +262,47 @@ window.addEventListener('touchend', e => {
   }
 });
 
-let firing = false;
+let firing = false, defusing = false;
 const btnFire = document.getElementById('btnFire');
 btnFire.addEventListener('touchstart', e => { e.preventDefault(); firing = true; });
 btnFire.addEventListener('touchend', e => { e.preventDefault(); firing = false; });
 btnFire.addEventListener('mousedown', () => firing = true);
 window.addEventListener('mouseup', () => firing = false);
 
+const btnDefuse = document.getElementById('btnDefuse');
+btnDefuse.addEventListener('touchstart', e => { e.preventDefault(); defusing = true; });
+btnDefuse.addEventListener('touchend', e => { e.preventDefault(); defusing = false; });
+btnDefuse.addEventListener('mousedown', () => defusing = true);
+window.addEventListener('mouseup', () => defusing = false);
+
 document.getElementById('btnPlant').addEventListener('click', tryPlant);
-document.getElementById('btnRestart').addEventListener('click', initGame);
+document.getElementById('btnRestart').addEventListener('click', () => initRound(true));
+document.getElementById('btnMap').addEventListener('click', () => {
+  mapIndex = (mapIndex + 1) % mapKeys.length;
+  applyMap();
+  initRound(false);
+});
+document.getElementById('btnSide').addEventListener('click', () => {
+  side = side === 'T' ? 'CT' : 'T';
+  document.getElementById('btnSide').textContent = `СТОРОНА: ${side}`;
+  initRound(false);
+});
+
+const shop = document.getElementById('shop');
+document.getElementById('btnShop').addEventListener('click', () => shop.style.display = 'block');
+document.getElementById('closeShop').addEventListener('click', () => shop.style.display = 'none');
+shop.querySelectorAll('button[data-w]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const w = btn.dataset.w;
+    const p = Number(btn.dataset.p);
+    if (weapon === w) return;
+    if (money >= p) {
+      money -= p;
+      weapon = w;
+      shop.style.display = 'none';
+    }
+  });
+});
 
 function circleRectCollide(cx, cy, r, rect) {
   const nearX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
@@ -168,25 +315,26 @@ function canMove(nx, ny, r) {
 }
 
 function tryPlant() {
-  if (state.planted || state.gameOver) return;
-  for (const s of sites) {
+  if (side !== 'T' || state.planted || state.roundOver) return;
+  for (const s of currentMap.sites) {
     if (Math.hypot(player.x - s.x, player.y - s.y) < s.r + 10) {
       state.planted = true;
       state.bombX = player.x;
       state.bombY = player.y;
       state.bombTimer = 20;
       document.getElementById('bombHud').style.display = 'block';
+      startC4Audio();
       return;
     }
   }
 }
 
 function shoot(from, isPlayer) {
-  if (from.cd > 0 || state.gameOver) return;
+  if (from.cd > 0 || state.roundOver) return;
+  const spec = isPlayer ? weapons[weapon] : { dmg: 12, cd: 75, speed: 5.5, color: '#ff6b6b' };
   let angle = from.angle;
   if (isPlayer && enemies.length > 0) {
-    // Лёгкая автонаводка на ближайшего видимого врага для удобства на телефоне
-    let closest = null, minD = 320;
+    let closest = null, minD = 340;
     for (const e of enemies) {
       const d = Math.hypot(e.x - from.x, e.y - from.y);
       if (d < minD) { minD = d; closest = e; }
@@ -196,24 +344,32 @@ function shoot(from, isPlayer) {
   bullets.push({
     x: from.x + Math.cos(angle) * 20,
     y: from.y + Math.sin(angle) * 20,
-    vx: Math.cos(angle) * (isPlayer ? 9 : 5.5),
-    vy: Math.sin(angle) * (isPlayer ? 9 : 5.5),
+    vx: Math.cos(angle) * spec.speed,
+    vy: Math.sin(angle) * spec.speed,
+    dmg: spec.dmg,
+    color: spec.color,
     isPlayer
   });
-  from.cd = isPlayer ? 10 : 75;
+  from.cd = spec.cd;
 }
 
-function showMsg(text) {
-  state.gameOver = true;
+function endRound(winner, text) {
+  if (state.roundOver) return;
+  state.roundOver = true;
+  if (winner === 'T') scoreT++; else scoreCT++;
+  money += winner === side ? 1200 : 500;
+  nextRoundTimer = 150;
   const el = document.getElementById('msg');
-  el.innerHTML = `<div style="font-size:18px;font-weight:bold;margin-bottom:8px;">${text}</div><div style="font-size:13px;opacity:0.8;">Нажми РЕСТАРТ сверху</div>`;
+  el.innerHTML = `<div style="font-size:18px;font-weight:bold;margin-bottom:6px;">${text}</div><div style="font-size:13px;opacity:0.85;">Новый раунд через 2.5 сек...</div>`;
   el.style.display = 'block';
 }
 
 function update() {
-  if (state.gameOver) return;
+  if (state.roundOver) {
+    if (--nextRoundTimer <= 0) initRound(false);
+    return;
+  }
 
-  // Движение игрока
   let mx = joy.dx, my = joy.dy;
   if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
   if (keys['KeyS'] || keys['ArrowDown']) my += 1;
@@ -231,7 +387,6 @@ function update() {
   if (player.cd > 0) player.cd--;
   if (firing) shoot(player, true);
 
-  // Боты
   for (const e of enemies) {
     const dx = player.x - e.x;
     const dy = player.y - e.y;
@@ -247,7 +402,6 @@ function update() {
     if (d < 360) shoot(e, false);
   }
 
-  // Пули
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx; b.y += b.vy;
@@ -257,47 +411,53 @@ function update() {
       for (let j = enemies.length - 1; j >= 0; j--) {
         const e = enemies[j];
         if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + 4) {
-          e.hp -= 30;
+          e.hp -= b.dmg;
           bullets.splice(i, 1);
-          if (e.hp <= 0) {
-            enemies.splice(j, 1);
-            state.kills++;
-            state.money += 300;
-          }
+          if (e.hp <= 0) { enemies.splice(j, 1); money += 300; }
           break;
         }
       }
     } else if (Math.hypot(b.x - player.x, b.y - player.y) < player.r + 4) {
-      player.hp -= 12;
+      player.hp -= b.dmg;
       bullets.splice(i, 1);
       if (player.hp <= 0) {
         player.hp = 0;
-        showMsg('ТЫ ПОГИБ');
+        endRound(side === 'T' ? 'CT' : 'T', 'ТЫ ПОГИБ');
       }
     }
   }
 
-  // Бомба
+  const nearBomb = state.planted && Math.hypot(player.x - state.bombX, player.y - state.bombY) < 48;
+  btnDefuse.style.display = (side === 'CT' && nearBomb) ? 'inline-block' : 'none';
+
   if (state.planted) {
     state.bombTimer -= 1 / 60;
     document.getElementById('bombHud').textContent = `C4: ${Math.max(0, state.bombTimer).toFixed(1)}s`;
+    if (side === 'CT' && nearBomb && defusing) {
+      state.defuseProgress += 1 / 60;
+      if (state.defuseProgress >= 4) {
+        stopC4Audio();
+        endRound('CT', 'БОМБА ОБЕЗВРЕЖЕНА — ПОБЕДА CT!');
+      }
+    } else {
+      state.defuseProgress = 0;
+    }
     if (state.bombTimer <= 0) {
-      showMsg('БОМБА ВЗОРВАЛАСЬ — ПОБЕДА T!');
+      endRound('T', 'БОМБА ВЗОРВАЛАСЬ — ПОБЕДА T!');
     }
   }
 
   if (enemies.length === 0 && !state.planted) {
-    showMsg('ВСЕ ВРАГИ УНИЧТОЖЕНЫ — ПОБЕДА!');
+    endRound(side, `ВСЕ ВРАГИ УНИЧТОЖЕНЫ — ПОБЕДА ${side}!`);
   }
 
-  document.getElementById('stats').textContent = `HP: ${player.hp} | $${state.money} | Фраги: ${state.kills}`;
+  document.getElementById('stats').textContent = `${side} | HP: ${player.hp} | $${money} | ${weapon} | ${scoreT}:${scoreCT}`;
 }
 
 function draw() {
   ctx.fillStyle = '#181c22';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Масштабируем карту, чтобы она целиком влезала в любой экран телефона
   const scale = Math.min(canvas.width / mapW, canvas.height / mapH);
   const ox = (canvas.width - mapW * scale) / 2;
   const oy = (canvas.height - mapH * scale) / 2;
@@ -306,12 +466,10 @@ function draw() {
   ctx.translate(ox, oy);
   ctx.scale(scale, scale);
 
-  // Пол (песчаный стиль Dust2)
-  ctx.fillStyle = '#c8b08a';
+  ctx.fillStyle = currentMap.floor;
   ctx.fillRect(0, 0, mapW, mapH);
 
-  // Зоны плента A и B
-  for (const s of sites) {
+  for (const s of currentMap.sites) {
     ctx.beginPath();
     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(200, 60, 40, 0.25)';
@@ -326,44 +484,43 @@ function draw() {
     ctx.fillText(s.name, s.x, s.y);
   }
 
-  // Стены
-  ctx.fillStyle = '#5c4e3d';
+  ctx.fillStyle = currentMap.wall;
   for (const w of walls) ctx.fillRect(w.x, w.y, w.w, w.h);
 
-  // Установленная C4
   if (state.planted) {
     ctx.fillStyle = '#ff2222';
     ctx.fillRect(state.bombX - 10, state.bombY - 8, 20, 16);
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
     ctx.strokeRect(state.bombX - 10, state.bombY - 8, 20, 16);
+    if (state.defuseProgress > 0) {
+      ctx.fillStyle = '#2b6cb0';
+      ctx.fillRect(state.bombX - 24, state.bombY - 22, (state.defuseProgress / 4) * 48, 6);
+    }
   }
 
-  // Игрок (T)
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle);
-  ctx.fillStyle = '#e0a838';
+  ctx.fillStyle = side === 'T' ? '#e0a838' : '#2b6cb0';
   ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#222';
   ctx.fillRect(8, -4, 18, 8);
   ctx.restore();
 
-  // Враги (CT)
   for (const e of enemies) {
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.rotate(e.angle);
-    ctx.fillStyle = '#2b6cb0';
+    ctx.fillStyle = side === 'T' ? '#2b6cb0' : '#e0a838';
     ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#111';
     ctx.fillRect(8, -4, 16, 8);
     ctx.restore();
   }
 
-  // Пули
   for (const b of bullets) {
-    ctx.fillStyle = b.isPlayer ? '#ffe066' : '#ff6b6b';
+    ctx.fillStyle = b.color;
     ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
   }
 
